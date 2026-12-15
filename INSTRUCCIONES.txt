@@ -1,0 +1,33 @@
+MIS FINANZAS - CÓMO PONERLA A FUNCIONAR CON SINCRONIZACIÓN
+
+A) FIREBASE (donde se guardan tus datos)
+1. Entra a console.firebase.google.com con tu cuenta de Gmail.
+2. "Crear un proyecto" > nombre: finanzas > desactiva Google Analytics > Crear.
+3. Menú izquierdo: Compilación > Authentication > Comenzar >
+   "Correo electrónico/contraseña" > activa el primer interruptor > Guardar.
+4. Compilación > Firestore Database > Crear base de datos >
+   ubicación: la que salga por defecto > "Comenzar en modo de producción" > Crear.
+5. En Firestore, pestaña "Reglas": borra todo, pega el contenido de
+   reglas-firestore.txt y toca "Publicar".
+6. Engranaje (arriba a la izquierda) > Configuración del proyecto >
+   abajo, en "Tus apps", toca el ícono </> > nombre: finanzas > Registrar app.
+   Te muestra un bloque "const firebaseConfig = { apiKey: ..., ... }". Déjalo abierto.
+
+B) GITHUB (donde vive la app)
+7. github.com > + > New repository > nombre: finanzas > Public > Create repository.
+8. "uploading an existing file" > arrastra TODOS los archivos de esta carpeta > Commit changes.
+9. Abre config.js en GitHub > lápiz (editar) > copia cada valor de Firebase
+   (apiKey, authDomain, projectId, storageBucket, messagingSenderId, appId)
+   dentro de sus comillas > Commit changes.
+10. Settings > Pages > Branch: main > Save. Espera 1-2 minutos.
+    Tu link: https://TUUSUARIO.github.io/finanzas
+11. En Firebase: Authentication > Configuración > Dominios autorizados >
+    Agregar dominio > TUUSUARIO.github.io
+
+C) USARLA
+12. Abre el link en el computador > "Crear cuenta" con tu correo y una contraseña.
+13. En el celular abre el mismo link > "Entrar" con el mismo correo y contraseña.
+    iPhone: Safari > Compartir > Agregar a pantalla de inicio.
+    Android: Chrome > tres puntos > Instalar app.
+14. Si ya habías anotado cosas en ese dispositivo, en "Copias de respaldo"
+    aparece el botón "Subir a mi cuenta lo que tenía en este dispositivo".
