@@ -473,10 +473,10 @@ details.p>summary{background:none!important;color:var(--ink)!important;font:600 
   <div class="dias num" id="calG" role="group" aria-label="Días del mes"></div>
   <div class="calInfo" id="calInfo" hidden></div>
   <div class="kpis">
-    <div class="kpi k1"><small>INGRESOS PARA USAR</small><b id="kIng" class="num">$0</b><em id="kIngS"></em></div>
+    <div class="kpi k1"><small>ME ENTRÓ EN EL MES</small><b id="kIng" class="num">$0</b><em id="kIngS"></em></div>
     <div class="kpi k2"><small>GASTOS</small><b id="kGas" class="num">$0</b><em></em></div>
     <div class="kpi k3"><small>AHORRADO</small><b id="kAho" class="num">$0</b><em></em></div>
-    <div class="kpi k4"><small>DISPONIBLE</small><b id="kDis" class="num">$0</b><em>de lo que sí puedes usar</em></div>
+    <div class="kpi k4"><small>TENGO PARA GASTAR</small><b id="kDis" class="num">$0</b><em id="kDisS">en tus cuentas, hoy</em></div>
   </div>
 
   <div class="p" id="cuentasP" style="margin-bottom:14px;scroll-margin-top:16px"><h3>MIS CUENTAS · DÓNDE ESTÁ MI PLATA HOY</h3>
@@ -1132,19 +1132,19 @@ function render(){
   $("tabs").innerHTML=MESES.map((n,i)=>{const k=Y+"-"+String(i+1).padStart(2,"0");return`<button data-m="${i}" class="${i===M?"on":""} ${k===hoyYm?"act":""}" ${i===M?'aria-current="true"':""}>${n}</button>`}).join("");
   const T=totalesMes(ym),dis=T.ingL-T.gas-T.aho;
   $("kIng").textContent=fmt(T.ingL);$("kIngS").textContent=T.res?"🔒 + "+fmt(T.res)+" intocable":"";
-  $("kGas").textContent=fmt(T.gas);$("kAho").textContent=fmt(T.aho);$("kDis").textContent=fmt(dis);
+  $("kGas").textContent=fmt(T.gas);$("kAho").textContent=fmt(T.aho);{const E=cuentasEstado();let L=0,Tt=0;for(const k in E){L+=E[k].libre;Tt+=E[k].saldo}$("kDis").textContent=fmt(L);$("kDisS").textContent=Tt!==L?`hoy, de ${fmt(Tt)} que tienes`:"en tus cuentas, hoy"}
 
-  const filas=[["Ingresos para usar",T.ingL]];
+  const filas=[["Me entró (para usar)",T.ingL]];
   if(T.res)filas.push(["🔒 Ingresos intocables (aparte)",T.res,"sub"]);
   filas.push(["Gastos",T.gas],["Ahorrado",T.aho]);
   if(cfg.ahorro)filas.push(["Meta de ahorro por pago",cfg.ahorro,"sub"]);
-  $("tResumen").innerHTML=filas.map(([a,b,c])=>`<tr class="${c||""}"><td>${a}</td><td class="v">${fmt(b)}</td></tr>`).join("")+`<tr class="tot"><td>Disponible</td><td class="v">${fmt(dis)}</td></tr>`;
+  $("tResumen").innerHTML=filas.map(([a,b,c])=>`<tr class="${c||""}"><td>${a}</td><td class="v">${fmt(b)}</td></tr>`).join("")+`<tr class="tot"><td>Sobrante del mes</td><td class="v">${fmt(dis)}</td></tr>`;
 
   const ic={};T.dm.filter(m=>m.tipo==="ingreso").forEach(m=>{const k=m.cat+(m.reservado?" 🔒":"");ic[k]=(ic[k]||0)+m.monto});
   const io=Object.entries(ic).sort((a,b)=>b[1]-a[1]);
   $("tIng").innerHTML=io.length?io.map(([c,v])=>`<tr><td>${esc(c)}</td><td class="v">${fmt(v)}</td></tr>`).join("")+`<tr class="tot"><td>Total${T.res?" (con intocable)":""}</td><td class="v">${fmt(T.ing)}</td></tr>`:`<tr><td colspan="2" class="vac">Sin ingresos este mes.</td></tr>`;
 
-  const partes=[["Gastos",T.gas,"var(--rose)"],["Ahorro",T.aho,"var(--must)"],["Disponible",Math.max(dis,0),"var(--peri)"]];
+  const partes=[["Gastos",T.gas,"var(--rose)"],["Ahorro",T.aho,"var(--must)"],["Sobrante",Math.max(dis,0),"var(--peri)"]];
   const base=partes.reduce((s,p)=>s+p[1],0);
   if(!base){$("anillo").style.background="var(--line)";$("anilloTxt").innerHTML="Sin datos";}
   else{let acc=0;$("anillo").style.background="conic-gradient("+partes.map(p=>{const a=acc;acc+=p[1]/base*100;return`${p[2]} ${a}% ${acc}%`}).join(",")+")";
