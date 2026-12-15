@@ -239,6 +239,18 @@ label.chk input{width:20px;height:20px;flex:none;accent-color:var(--mustT)}
 </style>
 <style>
 /* ======== Rediseño pastel ======== */
+.bls{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);display:grid;gap:2px;font-size:12px}
+.bls div{display:flex;justify-content:space-between;gap:8px}.bls span{color:var(--mut)}.bls b{color:var(--ink);font-weight:600}
+.cta.tot .bls b{color:#fff}
+.bolsA{padding:4px 16px 16px}
+.bolF{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 36px;gap:6px;align-items:center;font-size:13px;padding:3px 0}
+.bolF span{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bolF.h{font-size:11px;color:var(--mut);font-weight:600}
+.bolF input{height:38px}
+.bx{width:36px;height:36px;border:0;background:none;border-radius:999px;color:var(--mut);font-size:18px}
+#nuevoBol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) auto;gap:6px;margin-top:8px}
+@media(max-width:640px){#nuevoBol{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#nuevoBol button{grid-column:1/-1}}
+#nuevoBol button{border:0;border-radius:999px;background:#161616;color:#fff;font-weight:600;padding:0 16px;height:44px}
 .side .est #irResp,.side .est #bSalir,.side .est #instalar{background:none;border:1px solid #ffffff2a;color:#efeae0}
 .mhead h2{text-transform:none}
 .dias{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;margin-bottom:10px;scroll-snap-type:x proximity;scrollbar-width:thin}
@@ -449,6 +461,12 @@ details.p>summary{background:none!important;color:var(--ink)!important;font:600 
     <details class="aj"><summary>Poner el saldo con el que empiezo en cada cuenta</summary>
       <p class="nota2">Escribe cuánto tenías en cada cuenta antes de empezar a anotar. En “No tocar” pon la parte de ese saldo que es intocable (por ejemplo, tu acumulado).</p>
       <div class="ajg" id="ajg"></div>
+      <div class="bolsA">
+        <p class="limT">Bolsillos</p>
+        <p class="nota2" style="padding:0 0 8px">Si una cuenta tiene bolsillos (como Daviplata o Nequi), créalos aquí. Cuando anotes un gasto eliges de qué bolsillo salió y ese bolsillo baja. Para pasar plata a un bolsillo usa “Mover”. En “Saldo inicial” de arriba deja solo lo que está por fuera de los bolsillos.</p>
+        <div id="bolL"></div>
+        <form id="nuevoBol" autocomplete="off"><select id="nbC" aria-label="Cuenta"></select><input id="nbN" placeholder="Nombre del bolsillo" maxlength="30" aria-label="Nombre del bolsillo"><input id="nbI" class="num pesos" inputmode="numeric" placeholder="Lo que tiene hoy" aria-label="Saldo actual del bolsillo"><button type="submit">Crear bolsillo</button></form>
+      </div>
     </details>
   </div>
 
@@ -480,7 +498,8 @@ details.p>summary{background:none!important;color:var(--ink)!important;font:600 
           <div id="grpCat"><label id="catLbl">Categoría</label><div class="chips" id="cats"></div></div>
           <label id="ctaLbl">¿De qué cuenta salió?</label>
           <div class="chips" id="ctas"></div>
-          <div id="grpDest" hidden><label>¿A qué cuenta va?</label><div class="chips" id="ctasDest"></div></div>
+          <div id="grpBol" hidden><label id="bolLbl">¿De qué bolsillo?</label><div class="chips" id="bols"></div></div>
+          <div id="grpDest" hidden><label>¿A qué cuenta va?</label><div class="chips" id="ctasDest"></div><div id="grpBolD" hidden><label>¿A qué bolsillo?</label><div class="chips" id="bolsDest"></div></div></div>
           <label class="chk" id="grpRes" hidden><input type="checkbox" id="reservado"> 🔒 Intocable: entra a mis cuentas, pero no es para gastar</label>
           <label for="nota">Nota (opcional)</label>
           <input id="nota" placeholder="Ej. almuerzo con amigos" maxlength="80">
@@ -595,6 +614,7 @@ const dotH=c=>`<i class="dot" style="background:${CCOL[c]||CCOL["Sin cuenta"]}">
 
 const ahorradoMeta=m=>(m.ahorrado||0)+suma(movs.filter(x=>x.tipo==="ahorro"&&x.metaId===m.id));
 let movs=[],metas=[],habs={},cfg={tope:0,ahorro:0,fijo:0,frec:"mensual",diaPago:1};
+let bolSel="",bolDest="";
 let tipo="gasto",cat=CATS.gasto[0],metaSel="",cuenta="Efectivo",cuentaDest="Nequi",editId=null,backend=null,deshacerFn=null,toastT;
 let ver=new Date();ver=new Date(ver.getFullYear(),ver.getMonth(),1);
 let dSel=hoy(),vista="plata",diaSel=null;
@@ -765,8 +785,24 @@ function pintarCfg(){
   const f=cfg.frec||"mensual";$("cFrec").value=f;opcDia(f);$("cDia").value=String(diaValido(f,cfg.diaPago));
   const C=cfg.cuentas||{};
   $("ajg").innerHTML=`<span class="h">CUENTA</span><span class="h">SALDO INICIAL</span><span class="h">DE ESO, NO TOCAR</span>`+CUENTAS.map(c=>`<span style="display:flex;align-items:center;gap:6px">${dotH(c)}${esc(c)}</span><input class="num pesos acfg" data-c="${esc(c)}" data-f="ini" inputmode="numeric" placeholder="0" value="${fmtCfg(C[c]?.ini)}" aria-label="Saldo inicial ${esc(c)}"><input class="num pesos acfg" data-c="${esc(c)}" data-f="res" inputmode="numeric" placeholder="0" value="${fmtCfg(C[c]?.res)}" aria-label="Intocable en ${esc(c)}">`).join("");
-  pintarHint();
+  pintarHint();pintarBols();
 }
+function pintarBols(){
+  if(!$("nbC").options.length)$("nbC").innerHTML=CUENTAS.map(c=>`<option value="${esc(c)}"${c==="Daviplata"?" selected":""}>${esc(c)}</option>`).join("");
+  const filas=[];for(const c of CUENTAS)for(const b of bolsDe(c))filas.push(`<div class="bolF"><span>${dotH(c)}${esc(c)} · <b>${esc(b.n)}</b></span><input class="num pesos bini" data-c="${esc(c)}" data-id="${esc(b.id)}" inputmode="numeric" placeholder="0" value="${fmtCfg(b.ini)}" aria-label="Saldo inicial de ${esc(b.n)}"><button type="button" class="bx" data-c="${esc(c)}" data-id="${esc(b.id)}" aria-label="Borrar bolsillo ${esc(b.n)}" title="Borrar">×</button></div>`);
+  $("bolL").innerHTML=filas.length?`<div class="bolF h"><span>Bolsillo</span><span>Saldo inicial</span><span></span></div>`+filas.join(""):`<p class="nota2" style="padding:0 0 8px">Aún no tienes bolsillos.</p>`;
+}
+const copiaBols=()=>JSON.parse(JSON.stringify(cfg.bolsillos||{}));
+$("nuevoBol").addEventListener("submit",async e=>{e.preventDefault();
+  const c=$("nbC").value,n=$("nbN").value.trim(),ini=pesos($("nbI").value);if(!n){$("nbN").focus();return}
+  const B=copiaBols();B[c]=[...(B[c]||[]),{id:nid(),n,ini}];
+  if(await guardarCfg({bolsillos:B})){$("nbN").value="";$("nbI").value="";toast(`Bolsillo “${n}” creado en ${c}`,null);pintarBols();pintarCtas()}
+});
+$("bolL").addEventListener("change",e=>{const i=e.target.closest(".bini");if(!i)return;const B=copiaBols();const b=(B[i.dataset.c]||[]).find(x=>x.id===i.dataset.id);if(!b)return;b.ini=pesos(i.value);guardarCfg({bolsillos:B})});
+$("bolL").addEventListener("click",async e=>{const x=e.target.closest(".bx");if(!x)return;const viejo=copiaBols(),B=copiaBols();const c=x.dataset.c;const b=(B[c]||[]).find(v=>v.id===x.dataset.id);
+  B[c]=(B[c]||[]).filter(v=>v.id!==x.dataset.id);
+  if(await guardarCfg({bolsillos:B})){pintarBols();pintarCtas();toast(`Borraste “${b?.n||"el bolsillo"}”. Sus movimientos quedan en ${c}.`,()=>guardarCfg({bolsillos:viejo}).then(()=>{pintarBols();pintarCtas()}))}
+});
 function pintarHint(){
   const fijo=pesos($("cFijo").value),ah=pesos($("cAhorro").value),f=$("cFrec").value;
   const dias={semanal:7,quincenal:15,mensual:30}[f],per={semanal:"a la semana",quincenal:"a la quincena",mensual:"al mes"}[f];
@@ -811,6 +847,12 @@ function pintarCtas(){
   $("ctas").innerHTML=CUENTAS.map(c=>chip(c,cuenta)).join("");
   $("ctasDest").innerHTML=CUENTAS.map(c=>chip(c,cuentaDest)).join("");
   $("grpCat").hidden=tipo==="mover";$("grpDest").hidden=tipo!=="mover";$("grpRes").hidden=tipo!=="ingreso";
+  const chipB=(l,sel)=>[{id:"",n:"Principal"},...l].map(b=>`<button type="button" class="${b.id===sel?"on":""}" data-b="${esc(b.id)}">${esc(b.n)}</button>`).join("");
+  const bo=bolsDe(cuenta);if(!bo.some(b=>b.id===bolSel))bolSel="";
+  $("grpBol").hidden=!bo.length;$("bolLbl").textContent={gasto:"¿De qué bolsillo salió?",ingreso:"¿A qué bolsillo entró?",ahorro:"¿En qué bolsillo lo guardas?",mover:"¿De qué bolsillo sale?"}[tipo];
+  $("bols").innerHTML=chipB(bo,bolSel);
+  const bd=bolsDe(cuentaDest);if(!bd.some(b=>b.id===bolDest))bolDest="";
+  $("grpBolD").hidden=tipo!=="mover"||!bd.length;$("bolsDest").innerHTML=chipB(bd,bolDest);
 }
 function setTipo(t,c,mId){
   tipo=t;if(t==="ingreso"||t==="gasto")cat=c&&CATS[t].includes(c)?c:CATS[t][0];else if(t==="ahorro")metaSel=mId??metaSel;
@@ -823,21 +865,24 @@ function setTipo(t,c,mId){
 function limpiar(){editId=null;$("monto").value="";$("nota").value="";$("fecha").value=hoy();$("reservado").checked=false;$("cancelar").hidden=true;setTipo(tipo)}
 document.querySelector(".tipo").addEventListener("click",e=>{const b=e.target.closest("button");if(b){$("reservado").checked=false;setTipo(b.dataset.t)}});
 $("cats").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(tipo==="ahorro")metaSel=b.dataset.m;else{cat=b.dataset.c;if(tipo==="ingreso"&&cat==="Acumulado")$("reservado").checked=true}pintarCats()});
-$("ctas").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;cuenta=b.dataset.a;if(tipo==="mover"&&cuentaDest===cuenta)cuentaDest=CUENTAS.find(x=>x!==cuenta);pintarCtas()});
+$("ctas").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;cuenta=b.dataset.a;pintarCtas()});
 $("ctasDest").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;cuentaDest=b.dataset.a;pintarCtas()});
+$("bols").addEventListener("click",e=>{const b=e.target.closest("button[data-b]");if(!b)return;bolSel=b.dataset.b;pintarCtas()});
+$("bolsDest").addEventListener("click",e=>{const b=e.target.closest("button[data-b]");if(!b)return;bolDest=b.dataset.b;pintarCtas()});
 $("cancelar").addEventListener("click",limpiar);
 $("form").addEventListener("submit",async e=>{
   e.preventDefault();
   const monto=pesos($("monto").value);if(!monto){$("monto").focus();return}
-  if(tipo==="mover"&&cuenta===cuentaDest){toast("Elige dos cuentas distintas.",null);return}
+  if(tipo==="mover"&&cuenta===cuentaDest&&(bolSel||"")===(bolDest||"")){toast("Elige otra cuenta u otro bolsillo de destino.",null);return}
   const prev=editId&&movs.find(m=>m.id===editId);
   const m={id:editId||nid(),tipo,monto,nota:$("nota").value.trim(),fecha:$("fecha").value||hoy(),creado:prev?.creado||Date.now(),cuenta};
+  if(bolSel&&bolsDe(cuenta).some(b=>b.id===bolSel))m.bol=bolSel;
   if(tipo==="ahorro"){const mt=metas.find(x=>x.id===metaSel);m.cat=mt?mt.nombre:"Ahorro general";m.metaId=mt?mt.id:""}
-  else if(tipo==="mover"){m.cat="Traslado";m.destino=cuentaDest}
+  else if(tipo==="mover"){m.cat="Traslado";m.destino=cuentaDest;if(bolDest&&bolsDe(cuentaDest).some(b=>b.id===bolDest))m.bolDest=bolDest}
   else{m.cat=cat;if(tipo==="ingreso"&&$("reservado").checked)m.reservado=true}
   const aviso=!editId&&tipo==="gasto"?avisoGasto(m):null;
   try{await guardar("mov",m);
-    toast(editId?"Cambios guardados":aviso||{ingreso:m.reservado?"Ingreso intocable anotado 🔒":"Ingreso anotado",ahorro:"Ahorro guardado",mover:`Movido: ${cuenta} → ${cuentaDest}`,gasto:"Gasto anotado"}[tipo],null);
+    toast(editId?"Cambios guardados":aviso||{ingreso:m.reservado?"Ingreso intocable anotado 🔒":"Ingreso anotado",ahorro:"Ahorro guardado",mover:`Movido: ${cuenta}${bolNom(cuenta,m.bol)?" · "+bolNom(cuenta,m.bol):""} → ${cuentaDest}${bolNom(cuentaDest,m.bolDest)?" · "+bolNom(cuentaDest,m.bolDest):""}`,gasto:"Gasto anotado"}[tipo],null);
     const f=parseD(m.fecha);ver=new Date(f.getFullYear(),f.getMonth(),1);limpiar();render()}
   catch(err){toast("No se pudo guardar. Intenta de nuevo.",null)}
 });
@@ -861,7 +906,7 @@ $("tMovs").addEventListener("click",async e=>{
   if(x){const m=movs.find(v=>v.id===x.dataset.id);if(!m)return;
     try{await borrar("mov",m.id);toast("Movimiento borrado",()=>guardar("mov",m))}catch(err){toast("No se pudo borrar.",null)}}
   else if(ed){const m=movs.find(v=>v.id===ed.dataset.id);if(!m)return;
-    editId=m.id;cuenta=CUENTAS.includes(m.cuenta)?m.cuenta:"Efectivo";if(m.destino)cuentaDest=m.destino;
+    editId=m.id;cuenta=CUENTAS.includes(m.cuenta)?m.cuenta:"Efectivo";if(m.destino)cuentaDest=m.destino;bolSel=m.bol||"";bolDest=m.bolDest||"";
     $("reservado").checked=!!m.reservado;
     setTipo(m.tipo,m.cat,m.metaId||"");$("monto").value=m.monto.toLocaleString("es-CO");$("nota").value=m.nota||"";$("fecha").value=m.fecha;$("cancelar").hidden=false;
     $("form").scrollIntoView({behavior:"smooth",block:"center"});$("monto").focus()}
@@ -894,15 +939,18 @@ $("tMetas").addEventListener("click",async e=>{
 });
 
 /* ---------- Cálculos ---------- */
+const bolsDe=c=>(cfg.bolsillos&&Array.isArray(cfg.bolsillos[c]))?cfg.bolsillos[c]:[];
+const bolNom=(c,id)=>id?(bolsDe(c).find(b=>b.id===id)?.n||""):"";
 function cuentasEstado(){
   const E={},C=cfg.cuentas||{};
-  for(const c of CUENTAS)E[c]={saldo:C[c]?.ini||0,intoc:C[c]?.res||0,apart:0};
-  const g=c=>E[c||"Sin cuenta"]||(E[c||"Sin cuenta"]={saldo:0,intoc:0,apart:0,extra:true});
+  for(const c of CUENTAS){E[c]={saldo:C[c]?.ini||0,intoc:C[c]?.res||0,apart:0,bols:{}};for(const b of bolsDe(c)){E[c].bols[b.id]=b.ini||0;E[c].saldo+=b.ini||0}}
+  const g=c=>E[c||"Sin cuenta"]||(E[c||"Sin cuenta"]={saldo:0,intoc:0,apart:0,bols:{},extra:true});
+  const aB=(c,id,v)=>{if(!id)return;const e=g(c);if(id in e.bols)e.bols[id]+=v};
   for(const m of movs){
-    if(m.tipo==="ingreso"){g(m.cuenta).saldo+=m.monto;if(m.reservado)g(m.cuenta).intoc+=m.monto}
-    else if(m.tipo==="gasto")g(m.cuenta).saldo-=m.monto;
+    if(m.tipo==="ingreso"){g(m.cuenta).saldo+=m.monto;aB(m.cuenta,m.bol,m.monto);if(m.reservado)g(m.cuenta).intoc+=m.monto}
+    else if(m.tipo==="gasto"){g(m.cuenta).saldo-=m.monto;aB(m.cuenta,m.bol,-m.monto)}
     else if(m.tipo==="ahorro")g(m.cuenta).apart+=m.monto;
-    else if(m.tipo==="mover"){g(m.cuenta).saldo-=m.monto;g(m.destino).saldo+=m.monto}
+    else if(m.tipo==="mover"){g(m.cuenta).saldo-=m.monto;g(m.destino).saldo+=m.monto;aB(m.cuenta,m.bol,-m.monto);aB(m.destino,m.bolDest,m.monto)}
   }
   for(const k in E)E[k].libre=E[k].saldo-E[k].intoc-E[k].apart;
   return E;
@@ -945,7 +993,10 @@ function pintarCuentas(){
   const lista=[...CUENTAS,...Object.keys(E).filter(k=>!CUENTAS.includes(k)&&(E[k].saldo||E[k].apart))];
   const cards=lista.map(c=>{const e=E[c];tS+=e.saldo;tI+=e.intoc;tA+=e.apart;
     const det=[];if(e.intoc)det.push("🔒 "+fmt(e.intoc)+" intocable");if(e.apart)det.push("🐷 "+fmt(e.apart)+" ahorrado");
-    return`<div class="cta" style="--c:${CCOL[c]||CCOL["Sin cuenta"]}"><div class="nm">${dotH(c)}${esc(c)}</div><div class="sd" style="${e.saldo<0?"color:var(--roseT)":""}">${fmt(e.saldo)}</div><div class="det">${det.length?det.join("<br>")+"<br>":""}Libre: <b style="${e.libre<0?"color:var(--roseT)":""}">${fmt(e.libre)}</b>${c==="Sin cuenta"?"<br>Edita esos movimientos para asignarles cuenta.":""}</div></div>`}).join("");
+    const bl=bolsDe(c);let bh="";
+    if(bl.length){const sb=bl.reduce((a,b)=>a+(e.bols[b.id]||0),0);
+      bh=`<div class="bls"><div><span>Principal</span><b>${fmt(e.saldo-sb)}</b></div>${bl.map(b=>`<div><span>${esc(b.n)}</span><b style="${(e.bols[b.id]||0)<0?"color:var(--roseT)":""}">${fmt(e.bols[b.id]||0)}</b></div>`).join("")}</div>`}
+    return`<div class="cta" style="--c:${CCOL[c]||CCOL["Sin cuenta"]}"><div class="nm">${dotH(c)}${esc(c)}</div><div class="sd" style="${e.saldo<0?"color:var(--roseT)":""}">${fmt(e.saldo)}</div><div class="det">${det.length?det.join("<br>")+"<br>":""}Libre: <b style="${e.libre<0?"color:var(--roseT)":""}">${fmt(e.libre)}</b>${c==="Sin cuenta"?"<br>Edita esos movimientos para asignarles cuenta.":""}</div>${bh}</div>`}).join("");
   const L=tS-tI-tA;
   $("ctas-g").innerHTML=cards+`<div class="cta tot"><div class="nm">Total</div><div class="sd">${fmt(L)}</div><div class="det">libre para gastar<br>de ${fmt(tS)} en total${tI?`<br>🔒 ${fmt(tI)} no se toca`:""}${tA?`<br>🐷 ${fmt(tA)} ahorrado`:""}</div></div>`;
 }
@@ -1065,7 +1116,8 @@ function render(){
   const q=$("buscar").value.trim().toLowerCase();
   const vis=T.dm.filter(m=>!diaSel||m.fecha===diaSel).filter(m=>!q||(m.cat+" "+(m.nota||"")+" "+(m.cuenta||"")+" "+(m.destino||"")).toLowerCase().includes(q)).sort((a,b)=>b.fecha.localeCompare(a.fecha)||(b.creado||0)-(a.creado||0));
   const TN={gasto:"Gasto",ingreso:"Ingreso",ahorro:"Ahorro",mover:"Traslado"};
-  const ctaTxt=m=>m.tipo==="mover"?`${dotH(m.cuenta)}${esc(m.cuenta)} → ${dotH(m.destino)}${esc(m.destino)}`:`${dotH(m.cuenta||"Sin cuenta")}${esc(m.cuenta||"Sin cuenta")}`;
+  const bt=(c,id)=>{const n=bolNom(c,id);return n?` · ${esc(n)}`:""};
+  const ctaTxt=m=>m.tipo==="mover"?`${dotH(m.cuenta)}${esc(m.cuenta)}${bt(m.cuenta,m.bol)} → ${dotH(m.destino)}${esc(m.destino)}${bt(m.destino,m.bolDest)}`:`${dotH(m.cuenta||"Sin cuenta")}${esc(m.cuenta||"Sin cuenta")}${bt(m.cuenta,m.bol)}`;
   $("tMovs").innerHTML=vis.length?vis.map(m=>`<tr><td>${esc(fCorta(parseD(m.fecha)))}</td><td>${esc(m.cat)}</td><td class="n">${esc(m.nota||"")}</td><td class="c">${ctaTxt(m)}</td><td class="v" style="font-weight:600">${fmt(m.monto)}</td><td><span class="tag ${esc(m.tipo)}">${TN[m.tipo]||""}${m.reservado?" 🔒":""}</span></td><td class="ops"><button class="ed" data-id="${esc(m.id)}" aria-label="Editar" title="Editar">✎</button><button class="x" data-id="${esc(m.id)}" aria-label="Borrar" title="Borrar">×</button></td></tr>`).join(""):`<tr><td colspan="7" class="vac">${q?"Nada coincide con la búsqueda.":diaSel?"Sin movimientos este día.":"Sin movimientos en este mes."}</td></tr>`;
 }
 
